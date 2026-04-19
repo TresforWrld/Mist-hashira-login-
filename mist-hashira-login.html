@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mist Hashira — Login</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Raleway:wght@300;400&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: #080a0e;
+  font-family: 'Raleway', sans-serif;
+}
+
+/* ── BACKGROUND ── */
+#bg-layer {
+  position: fixed; inset: 0; z-index: 0;
+  background:
+    radial-gradient(ellipse 140% 80% at 50% 105%, #1a1e2e 0%, #0d0f18 50%, #080a0e 100%);
+}
+#bg-img {
+  position: fixed; inset: 0; z-index: 1;
+  width: 100%; height: 100%; object-fit: cover;
+  opacity: 0; transition: opacity 1.4s;
+  filter: grayscale(0.4) brightness(0.6);
+}
+#bg-img.loaded { opacity: 0.35; }
+#bg-vignette {
+  position: fixed; inset: 0; z-index: 2;
+  background:
+    radial-gradient(ellipse 100% 60% at 50% 100%, rgba(100, 120, 160, 0.22) 0%, transparent 70%),
+    radial-gradient(ellipse 100% 100% at 50% 50%, transparent 35%, rgba(8, 10, 14, 0.9) 100%);
+}
+
+/* ── DRIFTING FOG CANVAS (full bg) ── */
+#fog-canvas {
+  position: fixed; inset: 0; z-index: 3;
+  pointer-events: none;
+}
+
+/* ── SCENE ── */
+.scene {
+  position: relative; z-index: 10;
+  width: 100%; height: 100vh;
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* ── CARD WRAP ── */
+.card-wrap { position: relative; }
+
+#card-mist-canvas {
+  position: absolute;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── CARD ── */
+.card {
+  position: relative; z-index: 1;
+  width: min(400px, 90vw);
+  padding: 50px 42px 42px;
+  background: rgba(10, 12, 20, 0.68);
+  backdrop-filter: blur(32px) saturate(1.5);
+  -webkit-backdrop-filter: blur(32px) saturate(1.5);
+  border: 1px solid rgba(160, 175, 210, 0.14);
+  border-radius: 4px;
+  box-shadow:
+    0 0 0 1px rgba(180, 195, 230, 0.04),
+    0 16px 60px rgba(0, 0, 10, 0.85),
+    inset 0 1px 0 rgba(200, 215, 245, 0.07);
+}
+
+/* ── HEADER ── */
+.header {
+  text-align: center;
+  margin-bottom: 38px;
+}
+.header h1 {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(1.6rem, 5vw, 2.1rem);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #e8ecf8;
+  text-shadow:
+    0 0 24px rgba(180, 200, 240, 0.6),
+    0 0 50px rgba(140, 160, 210, 0.25),
+    0 2px 8px rgba(0,0,0,0.95);
+  margin-bottom: 7px;
+}
+.header p {
+  font-family: 'Cinzel', serif;
+  font-size: 0.6rem;
+  letter-spacing: 0.38em;
+  color: rgba(160, 175, 215, 0.38);
+  text-transform: uppercase;
+}
+
+/* ── RULE ── */
+.rule {
+  height: 1px;
+  background: linear-gradient(to right, transparent, rgba(170, 185, 225, 0.35), transparent);
+  margin-bottom: 34px;
+}
+
+/* ── FIELD ── */
+.field { margin-bottom: 24px; }
+.field label {
+  display: block;
+  font-family: 'Cinzel', serif;
+  font-size: 0.59rem;
+  letter-spacing: 0.32em;
+  color: rgba(155, 170, 210, 0.45);
+  text-transform: uppercase;
+  margin-bottom: 9px;
+  transition: color 0.4s, text-shadow 0.4s;
+}
+.field.active label {
+  color: rgba(210, 220, 245, 0.88);
+  text-shadow: 0 0 12px rgba(180, 200, 240, 0.5);
+}
+
+.input-shell { position: relative; }
+.input-shell canvas {
+  position: absolute;
+  bottom: 0; left: 0;
+  width: 100%; height: 110px;
+  pointer-events: none;
+  z-index: 0;
+}
+.input-shell input {
+  position: relative; z-index: 1;
+  width: 100%;
+  padding: 14px 18px;
+  background: rgba(20, 25, 45, 0.45);
+  border: 1px solid rgba(140, 158, 200, 0.22);
+  border-radius: 3px;
+  color: #dde4f5;
+  font-family: 'Raleway', sans-serif;
+  font-size: 0.88rem;
+  font-weight: 300;
+  letter-spacing: 0.06em;
+  outline: none;
+  transition: border-color 0.4s, background 0.4s, box-shadow 0.4s;
+  caret-color: #aab8e0;
+}
+.input-shell input::placeholder {
+  color: rgba(140, 158, 200, 0.2);
+  font-weight: 300;
+  letter-spacing: 0.1em;
+}
+.input-shell input:hover {
+  border-color: rgba(170, 185, 220, 0.42);
+  background: rgba(25, 30, 55, 0.48);
+}
+.input-shell input:focus {
+  border-color: rgba(190, 205, 240, 0.62);
+  background: rgba(28, 34, 60, 0.5);
+  box-shadow:
+    0 0 0 2px rgba(170, 190, 235, 0.1),
+    0 0 22px rgba(150, 170, 220, 0.14),
+    inset 0 1px 0 rgba(210, 220, 250, 0.06);
+}
+
+/* ── FORGOT ── */
+.forgot {
+  text-align: right;
+  margin-top: -12px;
+  margin-bottom: 28px;
+}
+.forgot a {
+  font-size: 0.63rem;
+  letter-spacing: 0.12em;
+  color: rgba(140, 158, 205, 0.36);
+  text-decoration: none;
+  font-family: 'Cinzel', serif;
+  transition: color 0.3s, text-shadow 0.3s;
+}
+.forgot a:hover {
+  color: rgba(200, 215, 248, 0.78);
+  text-shadow: 0 0 10px rgba(170, 190, 235, 0.45);
+}
+
+/* ── BUTTON ── */
+.btn {
+  position: relative;
+  width: 100%;
+  padding: 15px;
+  background: linear-gradient(180deg, #2a3258 0%, #1a2040 55%, #111628 100%);
+  border: 1px solid rgba(160, 178, 225, 0.34);
+  border-radius: 3px;
+  color: #d8e2f8;
+  font-family: 'Cinzel', serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  cursor: pointer;
+  overflow: hidden;
+  transition: box-shadow 0.4s, transform 0.15s;
+  box-shadow: 0 4px 22px rgba(20, 30, 70, 0.6), inset 0 1px 0 rgba(180, 200, 245, 0.08);
+}
+.btn::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(190, 210, 255, 0.1) 0%, transparent 55%);
+  opacity: 0; transition: opacity 0.4s;
+}
+.btn:hover {
+  box-shadow:
+    0 6px 34px rgba(80, 100, 180, 0.5),
+    0 0 60px rgba(150, 170, 230, 0.12),
+    inset 0 1px 0 rgba(200, 220, 255, 0.14);
+  transform: translateY(-1px);
+}
+.btn:hover::before { opacity: 1; }
+.btn:active { transform: translateY(1px); }
+.btn span { position: relative; z-index: 1; }
+.btn::after {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%;
+  width: 48%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(210, 225, 255, 0.15), transparent);
+  transform: skewX(-14deg);
+  animation: shimmer 5s ease-in-out infinite;
+}
+@keyframes shimmer { 0%,35%{left:-100%} 65%,100%{left:160%} }
+
+/* ── SOCIAL ── */
+.social-label {
+  text-align: center;
+  margin-top: 26px; margin-bottom: 15px;
+  font-size: 0.6rem;
+  letter-spacing: 0.22em;
+  color: rgba(130, 148, 195, 0.3);
+  font-family: 'Cinzel', serif;
+  text-transform: uppercase;
+  position: relative;
+}
+.social-label::before, .social-label::after {
+  content: '';
+  position: absolute; top: 50%;
+  width: 20%; height: 1px;
+  background: linear-gradient(to var(--d), rgba(130,148,195,0.25), transparent);
+}
+.social-label::before { left: 8%; --d: right; }
+.social-label::after  { right: 8%; --d: left; }
+
+.social-icons { display: flex; justify-content: center; gap: 14px; }
+.social-btn {
+  width: 42px; height: 42px;
+  border: 1px solid rgba(130, 148, 195, 0.22);
+  border-radius: 3px;
+  background: rgba(20, 25, 45, 0.4);
+  color: rgba(155, 172, 215, 0.45);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; text-decoration: none;
+  transition: border-color 0.3s, color 0.3s, background 0.3s, box-shadow 0.3s;
+}
+.social-btn svg { width: 17px; height: 17px; fill: currentColor; }
+.social-btn:hover {
+  border-color: rgba(180, 198, 240, 0.6);
+  color: rgba(210, 222, 252, 0.85);
+  background: rgba(30, 38, 68, 0.5);
+  box-shadow: 0 0 14px rgba(150, 170, 225, 0.18);
+}
+
+/* ── REGISTER ── */
+.register {
+  text-align: center;
+  margin-top: 22px;
+  font-size: 0.67rem;
+  letter-spacing: 0.08em;
+  color: rgba(130, 148, 195, 0.3);
+}
+.register a {
+  color: rgba(175, 192, 238, 0.6);
+  text-decoration: none;
+  font-family: 'Cinzel', serif;
+  transition: color 0.3s, text-shadow 0.3s;
+}
+.register a:hover {
+  color: #e8ecf8;
+  text-shadow: 0 0 12px rgba(180, 200, 245, 0.5);
+}
+
+/* ── BG UPLOAD ── */
+.bg-upload {
+  position: fixed; bottom: 18px; right: 18px; z-index: 50;
+  font-family: 'Cinzel', serif; font-size: 0.57rem;
+  letter-spacing: 0.18em; color: rgba(130, 148, 195, 0.25);
+  cursor: pointer; text-transform: uppercase;
+  transition: color 0.3s; user-select: none;
+}
+.bg-upload:hover { color: rgba(185, 200, 240, 0.65); }
+#bg-file { display: none; }
+</style>
+</head>
+<body>
+
+<div id="bg-layer"></div>
+<img id="bg-img" alt="">
+<div id="bg-vignette"></div>
+<canvas id="fog-canvas"></canvas>
+
+<div class="scene">
+  <div class="card-wrap" id="card-wrap">
+    <canvas id="card-mist-canvas"></canvas>
+    <div class="card" id="card">
+
+      <div class="header">
+        <h1>Login Here</h1>
+        <p>Mist Hashira · Corps Authentication</p>
+      </div>
+      <div class="rule"></div>
+
+      <div class="field" id="f-user">
+        <label>Username</label>
+        <div class="input-shell">
+          <input type="text" id="inp-user" placeholder="Email or Phone" autocomplete="off">
+          <canvas id="fc-user"></canvas>
+        </div>
+      </div>
+
+      <div class="field" id="f-pass">
+        <label>Password</label>
+        <div class="input-shell">
+          <input type="password" id="inp-pass" placeholder="Password" autocomplete="off">
+          <canvas id="fc-pass"></canvas>
+        </div>
+      </div>
+
+      <div class="forgot"><a href="#">Forgot password?</a></div>
+      <button class="btn"><span>Log In</span></button>
+
+      <div class="social-label">Login with social account</div>
+      <div class="social-icons">
+        <a class="social-btn" href="#">
+          <svg viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+        </a>
+        <a class="social-btn" href="#">
+          <svg viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+        </a>
+        <a class="social-btn" href="#">
+          <svg viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+        </a>
+      </div>
+
+      <div class="register">Don't have an account? <a href="#">Register</a></div>
+    </div>
+  </div>
+</div>
+
+<label class="bg-upload" for="bg-file">Set Background Image</label>
+<input type="file" id="bg-file" accept="image/*">
+
+<script>
+/* ══════════════════════════════════════════════════════
+   MIST PARTICLE ENGINE
+
+   Mist is NOT fire and NOT water — it's volume.
+   Each particle is a large, soft, semi-transparent
+   gaseous blob that:
+     · drifts slowly with gentle turbulence
+     · expands as it rises (gas dispersing)
+     · has very long life — mist lingers
+     · curls and wraps around edges
+     · color: near-invisible silver-white with
+       cool lavender-blue undertones
+       deep charcoal at birth → silver → white-ghost → vanish
+══════════════════════════════════════════════════════ */
+class MistParticle {
+  constructor() { this.alive = false; }
+
+  spawn(x, y, o = {}) {
+    this.x        = x + (Math.random() - 0.5) * (o.spread   || 20);
+    this.y        = y + (Math.random() - 0.5) * (o.spreadY  || 4);
+    this.vx       = (Math.random() - 0.5)     * (o.vxRange  || 0.55) + (o.vxBias || 0);
+    this.vy       = -(Math.random() * (o.vyMax || 0.65) + (o.vyMin || 0.12)) * (o.dir || 1);
+    this.life     = 0;
+    this.maxLife  = Math.random() * (o.lifeVar || 120) + (o.lifeBase || 90);
+    // mist starts small, EXPANDS as it ages
+    this.r0       = Math.random() * (o.sizeVar || 18)  + (o.sizeMin  || 14);
+    this.rGrow    = Math.random() * 0.28 + 0.10; // growth rate
+    this.turbFreq = Math.random() * 0.025 + 0.008;
+    this.turbAmp  = Math.random() * 0.5   + 0.2;
+    this.turbPhase = Math.random() * Math.PI * 2;
+    this.rotSpeed  = (Math.random() - 0.5) * 0.008; // slow spin
+    this.rot       = Math.random() * Math.PI * 2;
+    // random grey-lavender tint
+    this.tint = Math.random(); // 0=cool silver, 1=warm grey
+    this.alive = true;
+  }
+
+  update() {
+    if (!this.alive) return;
+    this.life++;
+    this.turbPhase += this.turbFreq;
+    this.rot       += this.rotSpeed;
+    this.vx        += (Math.random() - 0.5) * 0.004; // micro-drift
+    this.x         += this.vx + Math.sin(this.turbPhase) * this.turbAmp;
+    this.y         += this.vy;
+    this.vy        *= 0.998;
+    if (this.life >= this.maxLife) this.alive = false;
+  }
+
+  draw(ctx) {
+    if (!this.alive) return;
+    const t = this.life / this.maxLife;
+    // radius grows over lifetime
+    const s = Math.max(1, this.r0 + this.rGrow * this.life);
+
+    // opacity envelope: fade in slowly, hold, fade out
+    let a;
+    if      (t < 0.12) a = t / 0.12;
+    else if (t < 0.65) a = 1;
+    else               a = 1 - (t - 0.65) / 0.35;
+    a = Math.max(0, Math.min(1, a));
+
+    // color: deep charcoal → cool silver-white → lavender ghost
+    let r, g, b;
+    if (t < 0.20) {
+      const p = t / 0.20;
+      r = Math.floor(30  + p * 130);
+      g = Math.floor(32  + p * 138);
+      b = Math.floor(42  + p * 165);
+    } else if (t < 0.55) {
+      const p = (t - 0.20) / 0.35;
+      r = Math.floor(160 + p * 72);
+      g = Math.floor(170 + p * 68);
+      b = Math.floor(207 + p * 42);
+    } else {
+      r = 232; g = 238; b = 249;
+    }
+
+    // max opacity kept deliberately low — mist is subtle
+    const finalA = a * (o => o)(0.38);
+
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    ctx.rotate(this.rot);
+
+    // soft ellipse (slightly wider than tall — mist spreads horizontally)
+    ctx.scale(1.35, 1);
+
+    const grd = ctx.createRadialGradient(0, 0, 0, 0, 0, s);
+    grd.addColorStop(0,    `rgba(${r},${g},${b},${(a * 0.38).toFixed(3)})`);
+    grd.addColorStop(0.45, `rgba(${r},${g},${b},${(a * 0.22).toFixed(3)})`);
+    grd.addColorStop(1,    `rgba(${r},${g},${b},0)`);
+
+    ctx.beginPath();
+    ctx.arc(0, 0, s, 0, Math.PI * 2);
+    ctx.fillStyle = grd;
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+// Self-invoking to avoid closure variable issue
+MistParticle.prototype.draw = function(ctx) {
+  if (!this.alive) return;
+  const t = this.life / this.maxLife;
+  const s = Math.max(1, this.r0 + this.rGrow * this.life);
+
+  let a;
+  if      (t < 0.12) a = t / 0.12;
+  else if (t < 0.65) a = 1;
+  else               a = 1 - (t - 0.65) / 0.35;
+  a = Math.max(0, Math.min(1, a));
+
+  let r, g, b;
+  if (t < 0.20) {
+    const p = t / 0.20;
+    r = Math.floor(30  + p * 130);
+    g = Math.floor(32  + p * 138);
+    b = Math.floor(42  + p * 165);
+  } else if (t < 0.55) {
+    const p = (t - 0.20) / 0.35;
+    r = Math.floor(160 + p * 72);
+    g = Math.floor(170 + p * 68);
+    b = Math.floor(207 + p * 42);
+  } else {
+    r = 232; g = 238; b = 249;
+  }
+
+  ctx.save();
+  ctx.translate(this.x, this.y);
+  ctx.rotate(this.rot);
+  ctx.scale(1.35, 1);
+
+  const grd = ctx.createRadialGradient(0, 0, 0, 0, 0, s);
+  grd.addColorStop(0,    `rgba(${r},${g},${b},${(a * 0.40).toFixed(3)})`);
+  grd.addColorStop(0.45, `rgba(${r},${g},${b},${(a * 0.22).toFixed(3)})`);
+  grd.addColorStop(1,    `rgba(${r},${g},${b},0)`);
+
+  ctx.beginPath();
+  ctx.arc(0, 0, s, 0, Math.PI * 2);
+  ctx.fillStyle = grd;
+  ctx.fill();
+  ctx.restore();
+};
+
+function makePool(n) {
+  const p = []; for (let i=0;i<n;i++) p.push(new MistParticle()); return p;
+}
+function getFree(pool) { for (const p of pool) if (!p.alive) return p; return null; }
+
+/* ══════════════════════════════════════════════════════
+   BACKGROUND FOG — large slow-drifting wisps across scene
+══════════════════════════════════════════════════════ */
+const fogCvs = document.getElementById('fog-canvas');
+const fogCtx = fogCvs.getContext('2d');
+let fW, fH;
+function resizeFog() { fW = fogCvs.width = window.innerWidth; fH = fogCvs.height = window.innerHeight; }
+resizeFog();
+window.addEventListener('resize', resizeFog);
+
+// Background fog uses special large slow particles
+class FogWisp {
+  constructor() { this.reset(); }
+  reset() {
+    this.x     = Math.random() * fW;
+    this.y     = Math.random() * fH;
+    this.vx    = (Math.random() - 0.5) * 0.25;
+    this.vy    = -(Math.random() * 0.15 + 0.04);
+    this.r     = Math.random() * 120 + 60;
+    this.life  = Math.random() * 300; // start at random phase
+    this.maxL  = Math.random() * 400 + 250;
+    this.rot   = Math.random() * Math.PI * 2;
+    this.rotS  = (Math.random() - 0.5) * 0.003;
+  }
+  update() {
+    this.life++;
+    this.x   += this.vx;
+    this.y   += this.vy;
+    this.rot += this.rotS;
+    if (this.life > this.maxL || this.y < -this.r) this.reset();
+  }
+  draw() {
+    const t = this.life / this.maxL;
+    let a;
+    if      (t < 0.15) a = t / 0.15;
+    else if (t < 0.70) a = 1;
+    else               a = 1 - (t - 0.70) / 0.30;
+    a = Math.max(0, Math.min(1, a)) * 0.12;
+
+    fogCtx.save();
+    fogCtx.translate(this.x, this.y);
+    fogCtx.rotate(this.rot);
+    fogCtx.scale(1.6, 1);
+    const g = fogCtx.createRadialGradient(0,0,0, 0,0,this.r);
+    g.addColorStop(0,   `rgba(180,190,220,${a.toFixed(3)})`);
+    g.addColorStop(0.5, `rgba(160,172,205,${(a*0.5).toFixed(3)})`);
+    g.addColorStop(1,   'rgba(140,155,195,0)');
+    fogCtx.beginPath();
+    fogCtx.arc(0,0,this.r,0,Math.PI*2);
+    fogCtx.fillStyle = g;
+    fogCtx.fill();
+    fogCtx.restore();
+  }
+}
+
+const wisps = Array.from({length: 28}, () => new FogWisp());
+
+/* ══════════════════════════════════════════════════════
+   CARD BORDER MIST
+   Dense mist erupts from all edges — especially
+   the bottom, billowing upward and outward.
+   Side edges produce horizontal tendrils.
+══════════════════════════════════════════════════════ */
+const cardEl = document.getElementById('card');
+const bCvs   = document.getElementById('card-mist-canvas');
+const bCtx   = bCvs.getContext('2d');
+const PAD    = 100;
+const bPool  = makePool(500);
+let bW, bH, bLast = 0;
+
+function resizeBorder() {
+  const r = cardEl.getBoundingClientRect();
+  bW = bCvs.width  = r.width  + PAD * 2;
+  bH = bCvs.height = r.height + PAD * 2;
+  bCvs.style.top  = `-${PAD}px`;
+  bCvs.style.left = `-${PAD}px`;
+}
+resizeBorder();
+window.addEventListener('resize', resizeBorder);
+
+function spawnBorder(ts) {
+  if (ts - bLast < 28) return;
+  bLast = ts;
+  const cW2 = cardEl.offsetWidth;
+  const cH2 = cardEl.offsetHeight;
+  const PX = PAD, PY = PAD;
+
+  for (let i = 0; i < 5; i++) {
+    const edge = Math.random() < 0.42 ? 0 : Math.floor(Math.random() * 4);
+    let ex, ey, opts, vxB = 0, vyB = 0;
+
+    if (edge === 0) {
+      ex = PX + Math.random() * cW2;
+      ey = PY + cH2;
+      opts = { spread: 40, spreadY: 6, vyMax: 0.72, vyMin: 0.18, lifeBase: 100, lifeVar: 130, sizeMin: 16, sizeVar: 24 };
+    } else if (edge === 1) {
+      ex = PX;
+      ey = PY + Math.random() * cH2;
+      vxB = 0.28;
+      opts = { spread: 6, spreadY: 20, vyMax: 0.45, vyMin: 0.08, lifeBase: 80, lifeVar: 100, sizeMin: 12, sizeVar: 18 };
+    } else if (edge === 2) {
+      ex = PX + cW2;
+      ey = PY + Math.random() * cH2;
+      vxB = -0.28;
+      opts = { spread: 6, spreadY: 20, vyMax: 0.45, vyMin: 0.08, lifeBase: 80, lifeVar: 100, sizeMin: 12, sizeVar: 18 };
+    } else {
+      ex = PX + Math.random() * cW2;
+      ey = PY;
+      vyB = 0.12;
+      opts = { spread: 30, spreadY: 4, vyMax: 0.20, vyMin: 0.04, lifeBase: 60, lifeVar: 80, sizeMin: 10, sizeVar: 16, dir: -1 };
+    }
+
+    const p = getFree(bPool);
+    if (p) { p.spawn(ex, ey, opts); p.vx += vxB; p.vy += vyB; }
+  }
+}
+
+/* ══════════════════════════════════════════════════════
+   INPUT FIELD MIST
+══════════════════════════════════════════════════════ */
+function makeInputMist(cvsId, fieldId, inpId) {
+  const cvs   = document.getElementById(cvsId);
+  const field = document.getElementById(fieldId);
+  const inp   = document.getElementById(inpId);
+  const ctx   = cvs.getContext('2d');
+  const pool  = makePool(80);
+  let W, H, targetI = 0, curI = 0, lastSpawn = 0;
+
+  function resize() { W = cvs.width = cvs.parentElement.offsetWidth; H = cvs.height = 110; }
+  resize();
+  window.addEventListener('resize', resize);
+
+  function loop(ts) {
+    ctx.clearRect(0, 0, W, H);
+    curI += (targetI - curI) * 0.040;
+
+    if (curI > 0.01 && ts - lastSpawn > 55 / curI) {
+      lastSpawn = ts;
+      const n = Math.ceil(curI * 3);
+      let s = 0;
+      for (const p of pool) {
+        if (!p.alive && s < n) {
+          p.spawn(Math.random() * W, H, {
+            spread:   W * 0.35,
+            spreadY:  4,
+            vyMax:    0.6 * curI,
+            vyMin:    0.15 * curI,
+            lifeBase: 80,
+            lifeVar:  100,
+            sizeMin:  14,
+            sizeVar:  20,
+            vxRange:  0.45,
+          });
+          s++;
+        }
+      }
+    }
+
+    for (const p of pool) { p.update(); p.draw(ctx); }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  const setActive = v => {
+    targetI = v;
+    v > 0 ? field.classList.add('active') : field.classList.remove('active');
+  };
+  inp.addEventListener('focus',        () => setActive(1.0));
+  inp.addEventListener('blur',         () => setActive(field.matches(':hover') ? 0.38 : 0));
+  field.addEventListener('mouseenter', () => { if (!inp.matches(':focus')) setActive(0.38); });
+  field.addEventListener('mouseleave', () => { if (!inp.matches(':focus')) setActive(0); });
+}
+
+makeInputMist('fc-user', 'f-user', 'inp-user');
+makeInputMist('fc-pass', 'f-pass', 'inp-pass');
+
+/* ══════════════════════════════════════════════════════
+   MAIN LOOP
+══════════════════════════════════════════════════════ */
+function mainLoop(ts) {
+  // background wisps
+  fogCtx.clearRect(0, 0, fW, fH);
+  for (const w of wisps) { w.update(); w.draw(); }
+
+  // card border mist
+  bCtx.clearRect(0, 0, bW, bH);
+  spawnBorder(ts);
+  for (const p of bPool) { p.update(); p.draw(bCtx); }
+
+  requestAnimationFrame(mainLoop);
+}
+requestAnimationFrame(mainLoop);
+
+/* ══════════════════════════════════════════════════════
+   BG IMAGE
+══════════════════════════════════════════════════════ */
+document.getElementById('bg-file').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const img = document.getElementById('bg-img');
+  img.src = URL.createObjectURL(f);
+  img.onload = () => img.classList.add('loaded');
+});
+</script>
+</body>
+</html>
